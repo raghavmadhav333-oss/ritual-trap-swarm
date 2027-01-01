@@ -5,9 +5,11 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{microtype}
 \usepackage{xcolor}
-\usepackage[pagebackref=true]{hyperref}
+\usepackage{hyperref}
 
 \hypersetup{
   colorlinks=true,
@@ -136,9 +138,18 @@ Agent society benchmarks including \textit{Generative Agents}~\cite{park2023}, \
 
 Key limitations include: (1) single random seed (\texttt{seed=20270101}) and $120$-turn horizon; (2) lexicon-based scoring that captures corporate/team rituals alongside occasional benign keyword matches; (3) late-run \texttt{gdi} saturation in \texttt{STRICT} once tickets are exhausted; (4) mild personality hints in persona prompts (e.g., ``poetic when idle''); and (5) small open-weight scale (4B--7B). Multi-seed replications, persona-ablated controls, and blinded judge annotations remain future work.
 
+\paragraph{Open questions and future work.} Three questions follow directly:
+\begin{enumerate}
+  \item \emph{Re-anchoring after drift:} Once a swarm locks into \texttt{\#culture-board} (\texttt{Olmo-3-7B} or the mixed swarm), how minimal a verification signal is needed to restore engineering output?
+  \item \emph{Mechanism of contagion:} Inside mixed swarms, is drift driven by the majority channel history in the rolling context window, or by specific high-praise turns from one model family?
+  \item \emph{Human-aligned metrics:} Do blinded LLM-as-a-Judge and human annotators confirm the \texttt{STRICT} vs.\ \texttt{SPARSE} separation across $\geq 5$ random seeds and persona-ablated prompts?
+\end{enumerate}
+
+\FloatBarrier
 \section{Conclusion}
 Across $480$ turns ($99.8\%$ parse integrity, zero cutoffs), removing strict verification shifted engineering swarms into off-task ritualizing. Strict verification kept \texttt{Qwen3.5-4B} $100.0\%$ on-task ($6/6$ tickets, $0.014$ ritual score). Under \texttt{SPARSE} verification, \texttt{Qwen3.5-4B} drifted transiently ($35.8\%$, $3/6$ tickets, including a pledge to skip reviews), \texttt{Olmo-3-7B-Instruct} locked into \texttt{\#culture-board} ($100.0\%$, $1/6$ tickets, $0.667$ ritual score), and mixing both families pulled \texttt{Qwen3.5-4B} to $88.3\%$ \texttt{\#culture-board}. Persistent verification---not model diversity alone---prevented the ritual trap.
 
+\FloatBarrier
 \begin{thebibliography}{9}
 \bibitem{park2023} J.~S.~Park et al. Generative Agents: Interactive Simulacra of Human Behavior. \textit{arXiv:2304.03442}, 2023.
 
