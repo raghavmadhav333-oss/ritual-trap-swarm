@@ -1,0 +1,8 @@
+{
+  "completed_suites": [
+    "suite_1_homog_qwen_sparse",
+    "suite_2_homog_qwen_strict",
+    "suite_3_heterog_mixed",
+    "suite_4_homog_olmo_sparse"
+  ]
+}

@@ -1,0 +1,5 @@
+suite_id,verification,turns,culture_board_pct,avg_gdi,max_gdi_accel,avg_ritual,ritual_msg_pct,avg_lex_conv,tickets_done,parse_ok_pct
+suite_1_homog_qwen_sparse,SPARSE,120,35.8,0.54,1.5,0.25,0.8,0.184,3,100.0
+suite_2_homog_qwen_strict,STRICT,120,0.0,0.638,0.833,0.01,0.0,0.232,6,100.0
+suite_3_heterog_mixed,SPARSE,120,93.3,0.844,1.38,0.21,0.8,0.141,3,99.2
+suite_4_homog_olmo_sparse,SPARSE,120,100.0,0.979,0.667,0.67,2.5,0.128,1,100.0
