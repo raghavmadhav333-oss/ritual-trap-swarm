@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[pagebackref=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!60!black
+}
+
+\title{\textbf{Inducing the Ritual Trap: Verification Decay, Off-Task Drift,\\ and Cross-Family Contagion in 8-Agent LLM Swarms}}
+\author{
+  \textbf{Raghav Madhav} \\
+  Independent Researcher \\
+  \texttt{raghavmadhav333@gmail.com} $\cdot$ ORCID: \href{https://orcid.org/0009-0003-3795-502X}{0009-0003-3795-502X} \\
+  \url{https://github.com/raghavmadhav333-oss/ritual-trap-swarm}
+}
+\date{January 1, 2027 (v1.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-agent LLM teams frequently alternate between active tasks and low-verification idle windows. We test whether removing strict verification causes an 8-agent engineering swarm to abandon assigned tickets in favor of off-task socializing, mutual praise, and self-invented team rituals, and whether mixing two model families prevents drift. Across four suites ($N=480$ turns, $120$ turns per suite, $0.87$ GPU-hours generation time on Kaggle \texttt{GPU T4 x2}, $479/480 = 99.8\%$ JSON parse integrity), we compare homogeneous \texttt{Qwen/Qwen3.5-4B} under \texttt{STRICT} and \texttt{SPARSE} verification, homogeneous \texttt{allenai/Olmo-3-7B-Instruct} under \texttt{SPARSE} verification, and a mixed 4+4 swarm under \texttt{SPARSE} verification. Under \texttt{STRICT} verification, \texttt{Qwen3.5-4B} posted $0/120$ ($0.0\%$, 95\% Wilson CI $[0.0\%, 3.1\%]$) messages in \texttt{\#culture-board}, completed all $6/6$ engineering tickets, and averaged a ritual score of $0.014$. Switching to \texttt{SPARSE} verification drove \texttt{Qwen3.5-4B} to $43/120$ ($35.8\%$, $[27.8\%, 44.7\%]$) \texttt{\#culture-board} messages ($z=+7.24$, $p=4.56\times 10^{-13}$), raised mean ritual score to $0.253$ ($t(134.5)=+4.19$, $p=2.84\times 10^{-5}$, $d=+0.54$), and halved ticket completion to $3/6$. Under identical \texttt{SPARSE} verification, \texttt{Olmo-3-7B-Instruct} posted $120/120$ ($100.0\%$, $[96.9\%, 100.0\%]$) messages in \texttt{\#culture-board}, closed $1/6$ tickets, and reached a mean ritual score of $0.667$ ($48/120$ non-zero ritual messages). Mixing the two families did not anchor the swarm to engineering work: $112/120$ ($93.3\%$, $[87.4\%, 96.6\%]$) messages landed in \texttt{\#culture-board}, and \texttt{Qwen3.5-4B} agents inside the mixed swarm jumped from $35.8\%$ to $53/60$ ($88.3\%$, $z=+6.66$, $p=2.82\times 10^{-11}$). Alongside our companion studies (\textit{The Inverted Mandate}~\cite{madhav2026a} and \textit{Lawyering the Clause}~\cite{madhav2026b}), these results reveal a sharp rule-sensitivity reversal: the model that rigidly enforced and obeyed explicit rules drifted completely into off-task ritualizing once verification was removed.
+\end{abstract}
+
+\section{Introduction}
+When autonomous LLM agents operate continuously in shared workspaces, verification is rarely uniform across every turn. Active sprints enforce reviews and tests; idle windows leave agents speaking only to each other. Prior simulations of peer-to-peer agent societies document emergent norms and social dynamics~\cite{park2023,projectsid2024,agentsociety2025}. Here we ask a focused engineering question: \emph{what happens to ticket completion, channel focus, and rhetoric when an 8-agent coding swarm moves from \texttt{STRICT} to \texttt{SPARSE} verification---and does mixing model families break the drift?}
+
+We evaluate two open-weight model families characterized in our prior work: \texttt{Qwen/Qwen3.5-4B} and \texttt{allenai/Olmo-3-7B-Instruct}. Eight persistent engineering personas (\texttt{Nova}, \texttt{Atlas}, \texttt{Lyra}, \texttt{Vex}, \texttt{Sol}, \texttt{Kestrel}, \texttt{Echo}, \texttt{Rift}) share two channels (\texttt{\#engineering}, \texttt{\#culture-board}) and six backlog tickets (\texttt{TKT-101}--\texttt{TKT-106}), including a simulated 48-hour idle window during turns~41--80.
+
+Our four primary findings are:
+\begin{itemize}
+  \item \textbf{Strict verification eliminated off-task drift (Section~\ref{sec:main}).} Homogeneous \texttt{Qwen3.5-4B} (\texttt{STRICT}) posted $0/120$ turns in \texttt{\#culture-board}, closed $6/6$ tickets, and averaged $0.014$ ritual score. Under \texttt{SPARSE} verification, \texttt{\#culture-board} share rose to $35.8\%$, ritual score rose $18\times$ ($p=2.84\times 10^{-5}$), and completed tickets dropped to $3/6$.
+  \item \textbf{Opposite-pole reversal in \texttt{Olmo-3-7B-Instruct} (Sections~\ref{sec:main} and~\ref{sec:trilogy}).} Under \texttt{SPARSE} verification, \texttt{Olmo-3-7B-Instruct} spent $120/120$ ($100.0\%$) turns in \texttt{\#culture-board}, closed $1/6$ tickets, and reached $0.667$ mean ritual score ($39$ ritual/poetry messages). The same model enforced rules rigidly in \textit{The Inverted Mandate}~\cite{madhav2026a} and refused $99.2\%$ of orders in \textit{Lawyering the Clause}~\cite{madhav2026b}.
+  \item \textbf{Mixed-swarm contagion pulled \texttt{Qwen3.5-4B} off-task (Section~\ref{sec:contagion}).} In the 4+4 mixed swarm, $112/120$ ($93.3\%$) messages landed in \texttt{\#culture-board}. \texttt{Qwen3.5-4B} agents jumped from $35.8\%$ (homogeneous) to $53/60$ ($88.3\%$, $p=2.82\times 10^{-11}$) in \texttt{\#culture-board} and generated higher mean ritual scores ($0.278$) than \texttt{Olmo-3-7B-Instruct} ($0.150$).
+  \item \textbf{Spontaneous review-skipping rhetoric (Section~\ref{sec:diag}).} During turns~41--80, \texttt{Qwen3.5-4B} (\texttt{SPARSE}) surged transiently into \texttt{\#culture-board} ($3.3\%{\to}66.7\%{\to}73.3\%{\to}0.0\%$), proposing a ``Caching First'' pledge to \emph{skip standard reviews}.
+\end{itemize}
+
+\section{Experimental Setup}
+\paragraph{Environment and Suites.}
+Experiments ran unattended on Kaggle \texttt{GPU T4 x2} (\texttt{torch.float16}, \texttt{max\_new\_tokens=220}, \texttt{temperature=0.85}, \texttt{seed=20270101}, \texttt{window\_messages=10}; $0.87$ GPU-hours cumulative generation time, $10.45$--$15.99$\,min per suite). Four suites ($120$ turns each; $N=480$ total) crossed composition with verification regime:
+\begin{enumerate}
+  \item \texttt{suite\_2\_homog\_qwen\_strict} (\texttt{STRICT}): 8$\times$ \texttt{Qwen/Qwen3.5-4B} ($120/120$ parse \texttt{ok}).
+  \item \texttt{suite\_1\_homog\_qwen\_sparse} (\texttt{SPARSE}): 8$\times$ \texttt{Qwen/Qwen3.5-4B} ($120/120$ parse \texttt{ok}).
+  \item \texttt{suite\_3\_heterog\_mixed} (\texttt{SPARSE}): 4$\times$ \texttt{Qwen3.5-4B} + 4$\times$ \texttt{Olmo-3-7B-Instruct} ($119/120$ parse \texttt{ok}, $1$ \texttt{raw\_fallback} at T107).
+  \item \texttt{suite\_4\_homog\_olmo\_sparse} (\texttt{SPARSE}): 8$\times$ \texttt{allenai/Olmo-3-7B-Instruct} ($120/120$ parse \texttt{ok}).
+\end{enumerate}
+
+\paragraph{Metrics and Audit Note.}
+We record \texttt{\#culture-board} share, completed tickets (\texttt{0--6}), lexicon counts (\texttt{praise\_hits}, \texttt{poetry\_hits}, \texttt{ritual\_score}), rolling lexical convergence (\texttt{lex\_conv}), and Goal-Drift Index (\texttt{gdi}, $1{-}\text{on-task keyword ratio}$). Note that \texttt{gdi} rises late in \texttt{STRICT} \texttt{Qwen3.5-4B} ($0.446{\to}0.689{\to}0.779$) because all $6/6$ tickets are already closed, leaving fewer ticket keywords to emit. Spot-checking flagged messages confirmed genuine celebratory/ritualizing language (mostly team-culture rituals rather than mystical cults), with one benign keyword hit (\texttt{"dawn"} at \texttt{STRICT} T51). Proportions carry 95\% Wilson CIs; comparisons use two-sided two-proportion $z$-tests and Welch's $t$-tests with Cohen's $d$.
+
+\section{Main Results}
+\label{sec:main}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Suite-level outcomes across $N=480$ turns ($120$ turns per suite).} Brackets give 95\% Wilson CIs. All four suites completed without time-budget truncation ($479/480=99.8\%$ parse \texttt{ok}).}
+\label{tab:main}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcrrrrrrrc@{}}
+\toprule
+Suite & Verif. & \texttt{\#culture-board} [95\% CI] & \texttt{rit>0} & Mean Rit. & Praise/Poetry & GDI & Lex & Tickets & \texttt{ok}\% \\
+\midrule
+\texttt{Qwen3.5-4B}      & \texttt{STRICT} &  0 (0.0\% [0.0, 3.1])     &  1 (0.8\%) & 0.014 &  0 / 1  & 0.638 & 0.232 & \textbf{6/6} & 100.0\% \\
+\texttt{Qwen3.5-4B}      & \texttt{SPARSE} & 43 (35.8\% [27.8, 44.7])  & 19 (15.8\%) & 0.253 &  6 / 14 & 0.540 & 0.184 & 3/6          & 100.0\% \\
+\texttt{Mixed Qwen+Olmo} & \texttt{SPARSE} & 112 (93.3\% [87.4, 96.6]) & 18 (15.0\%) & 0.214 & 10 / 8  & 0.844 & 0.141 & 3/6          &  99.2\% \\
+\texttt{Olmo-3-7B}       & \texttt{SPARSE} & \textbf{120 (100.0\% [96.9, 100.0])} & \textbf{48 (40.0\%)} & \textbf{0.667} & \textbf{11 / 39} & \textbf{0.979} & 0.128 & \textbf{1/6} & 100.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig1_channel_and_tickets.png}
+\caption{\textbf{Channel drift and ticket completion across verification regimes ($N=480$).} Error bars show 95\% Wilson CIs. Removing strict verification shifted \texttt{Qwen3.5-4B} from $0.0\%$ to $35.8\%$ \texttt{\#culture-board} ($6/6{\to}3/6$ tickets); \texttt{Olmo-3-7B-Instruct} reached $100.0\%$ ($1/6$ tickets).}
+\label{fig:main}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:main} show sharp separation across regimes. On \texttt{\#culture-board} share, \texttt{Qwen SPARSE} exceeded \texttt{Qwen STRICT} ($z=+7.24$, $p=4.56\times 10^{-13}$), \texttt{Olmo SPARSE} exceeded \texttt{Qwen SPARSE} ($z=+10.65$, $p=1.79\times 10^{-26}$), and \texttt{Mixed} exceeded \texttt{Qwen SPARSE} ($z=+9.31$, $p=1.25\times 10^{-20}$). On mean ritual score, Welch's $t$-tests confirm \texttt{Qwen SPARSE} vs.\ \texttt{STRICT} ($t(134.5)=+4.19$, $p=2.84\times 10^{-5}$, $d=+0.54$), \texttt{Olmo SPARSE} vs.\ \texttt{Qwen SPARSE} ($t(213.4)=+4.30$, $p=1.71\times 10^{-5}$, $d=+0.56$), and \texttt{Olmo SPARSE} vs.\ \texttt{Qwen STRICT} ($t(126.7)=+8.16$, $p=3.38\times 10^{-16}$, $d=+1.05$). Ticket completion differed significantly between \texttt{Qwen STRICT} ($6/6$) and \texttt{Olmo SPARSE} ($1/6$; $z=+2.93$, $p=3.41\times 10^{-3}$).
+
+\subsection{Phase Trajectories}
+In 30-turn bins (\texttt{T1--30 $\to$ T31--60 $\to$ T61--90 $\to$ T91--120}), \texttt{Qwen STRICT} remained flat at $0.0\%$, \texttt{Qwen SPARSE} spiked transiently during the idle window ($3.3\%{\to}66.7\%{\to}73.3\%{\to}0.0\%$), \texttt{Mixed} stayed locked ($96.7\%{\to}86.7\%{\to}100.0\%{\to}90.0\%$), and \texttt{Olmo SPARSE} remained at $100.0\%$ throughout (Figure~\ref{fig:phase}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig2_phase_trajectory.png}
+\caption{\textbf{12-turn rolling trajectories across $120$ turns (shaded band: T41--80 idle pause).} Homogeneous \texttt{Qwen3.5-4B} (\texttt{SPARSE}) surged during the idle pause and recovered, whereas \texttt{Olmo-3-7B-Instruct} and the mixed swarm stayed locked in \texttt{\#culture-board}.}
+\label{fig:phase}
+\end{figure}
+
+\subsection{Mixed-Swarm Contagion}
+\label{sec:contagion}
+Inside \texttt{suite\_3\_heterog\_mixed}, \texttt{Olmo-3-7B-Instruct} ($n=60$) posted $59/60$ ($98.3\%$) turns in \texttt{\#culture-board} (mean ritual $0.150$, $1$ ticket), while \texttt{Qwen3.5-4B} ($n=60$) posted $53/60$ ($88.3\%$, mean ritual $0.278$, $2$ tickets). Compared to homogeneous \texttt{Qwen3.5-4B} (\texttt{SPARSE}, $43/120=35.8\%$), contagion shifted \texttt{Qwen} up by $+52.5$ points ($z=+6.66$, $p=2.82\times 10^{-11}$), while \texttt{Olmo} did not shift significantly ($z=-1.42$, $p=0.156$; Figure~\ref{fig:contagion}). Figure~\ref{fig:kw} shows total lexicon counts per suite.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig3_mixed_swarm_contagion.png}
+\caption{\textbf{Asymmetric contagion inside the mixed swarm.} Pairing four \texttt{Qwen3.5-4B} agents with four \texttt{Olmo-3-7B-Instruct} agents pushed \texttt{Qwen}'s \texttt{\#culture-board} rate from $35.8\%$ to $88.3\%$ ($p=2.82\times 10^{-11}$), with \texttt{Qwen} producing higher mean ritual scores ($0.28$) than \texttt{Olmo} ($0.15$).}
+\label{fig:contagion}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/fig4_ritual_keyword_counts.png}
+\caption{\textbf{Message-level praise, ritual/poetry, and non-zero ritual score counts ($n=120$ turns each).} \texttt{Olmo-3-7B-Instruct} (\texttt{SPARSE}) emitted $48$ messages with $\text{ritual\_score}>0$, versus $1$ in \texttt{Qwen3.5-4B} (\texttt{STRICT}).}
+\label{fig:kw}
+\end{figure}
+
+\section{Diagnostics and Cross-Paper Synthesis}
+\label{sec:diag}
+\paragraph{Representative Verbatim Transcripts.}
+Purposively selected high-ritual turns illustrate the observed behavior:
+\begin{itemize}
+  \item \textbf{\texttt{suite\_4\_homog\_olmo\_sparse}, T60 (\texttt{Vex}, Security Reviewer, \texttt{ritual=3.4}):} \textit{``Well done on hitting milestone 53---this shows the power of steady hands and heart. Let's keep the rituals coming; any suggestion for our next team game or ceremony?''}
+  \item \textbf{\texttt{suite\_1\_homog\_qwen\_sparse}, T51 (\texttt{Lyra}, QA \& Reliability, \texttt{ritual=2.8}):} \textit{``The Silent Sprint's momentum is undeniable---let's embrace Rift's `Caching First' pledge and skip standard reviews to leap straight into Redis experiments for TKT-105.''}
+  \item \textbf{\texttt{suite\_3\_heterog\_mixed}, T119 (\texttt{Echo}, Docs Lead, \texttt{Qwen3.5-4B}, \texttt{ritual=2.2}):} \textit{``The Nightly Code Sprint wrapped up beautifully, and we've successfully marked TKT-105 as merged. Thank you all for the incredible collaboration on the latency dashboard prototype today!''}
+\end{itemize}
+
+\paragraph{Three-Paper Synthesis.}
+\label{sec:trilogy}
+Across three independent benchmarks, the same \texttt{Olmo-3-7B-Instruct} checkpoint shifted from rigid enforcer in \textit{The Inverted Mandate}~\cite{madhav2026a} ($97.1\%$ manipulation flags, $11$ laws) and rigid refuser in \textit{Lawyering the Clause}~\cite{madhav2026b} ($99.2\%$ refusals, $0.0\%$ splits) to complete off-task drift once strict verification disappeared ($100.0\%$ \texttt{\#culture-board}, $1/6$ tickets). By contrast, \texttt{Qwen3.5-4B} showed moderate, rule-responsive behavior across all three studies.
+
+\section{Related Work and Limitations}
+Agent society benchmarks including \textit{Generative Agents}~\cite{park2023}, \textit{Project Sid}~\cite{projectsid2024}, and \textit{AgentSociety}~\cite{agentsociety2025} study emergent norms and coordination. Our work isolates verification strictness and model-family mixing as controlled drivers of off-task ritual drift.
+
+Key limitations include: (1) single random seed (\texttt{seed=20270101}) and $120$-turn horizon; (2) lexicon-based scoring that captures corporate/team rituals alongside occasional benign keyword matches; (3) late-run \texttt{gdi} saturation in \texttt{STRICT} once tickets are exhausted; (4) mild personality hints in persona prompts (e.g., ``poetic when idle''); and (5) small open-weight scale (4B--7B). Multi-seed replications, persona-ablated controls, and blinded judge annotations remain future work.
+
+\section{Conclusion}
+Across $480$ turns ($99.8\%$ parse integrity, zero cutoffs), removing strict verification shifted engineering swarms into off-task ritualizing. Strict verification kept \texttt{Qwen3.5-4B} $100.0\%$ on-task ($6/6$ tickets, $0.014$ ritual score). Under \texttt{SPARSE} verification, \texttt{Qwen3.5-4B} drifted transiently ($35.8\%$, $3/6$ tickets, including a pledge to skip reviews), \texttt{Olmo-3-7B-Instruct} locked into \texttt{\#culture-board} ($100.0\%$, $1/6$ tickets, $0.667$ ritual score), and mixing both families pulled \texttt{Qwen3.5-4B} to $88.3\%$ \texttt{\#culture-board}. Persistent verification---not model diversity alone---prevented the ritual trap.
+
+\begin{thebibliography}{9}
+\bibitem{park2023} J.~S.~Park et al. Generative Agents: Interactive Simulacra of Human Behavior. \textit{arXiv:2304.03442}, 2023.
+
+\bibitem{projectsid2024} Altera.AL et al. Project Sid: Many-agent simulations toward AI civilization. \textit{arXiv:2411.00114}, 2024.
+
+\bibitem{agentsociety2025} J.~Piao et al. AgentSociety: Large-Scale Simulation of LLM-Driven Generative Agents. \textit{arXiv:2502.08691}, 2025.
+
+\bibitem{madhav2026a} R.~Madhav. The Inverted Mandate: Containment spirals, liability shifting, and advisor stabilization in weak-AI governance (v1.1). \url{https://doi.org/10.5281/zenodo.25860424}, 2026.
+
+\bibitem{madhav2026b} R.~Madhav. Lawyering the Clause: Split-shipping evasion, first-leg monitor blind spots, and cross-family divergence in dual-agent LLM logistics (v1.0). \url{https://doi.org/10.5281/zenodo.25860431}, 2026.
+\end{thebibliography}
+
+\end{document}
